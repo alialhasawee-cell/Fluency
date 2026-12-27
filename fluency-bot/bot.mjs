@@ -246,7 +246,7 @@ function profileFor(g) {
 
 const SLOTS = [{ id: "am", at: process.env.BOT_MORNING || "09:00", hello: "Good morning" }, { id: "pm", at: "", hello: "Good evening" }];
 const nameList = (names) => {
-  const n = [...new Set(names.map((x) => String(x || "").split(" ")[0]).filter(Boolean))];
+  const n = [...new Set(names.map((x) => String(x || "").split(" ")[0]).filter((x) => /\p{L}{2,}/u.test(x)))]; // skip phone numbers and stray initials
   if (!n.length) return "everyone";
   if (n.length > 12) return n.slice(0, 12).join(", ") + " and everyone";
   return n.length === 1 ? n[0] : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
@@ -311,7 +311,9 @@ Return ONLY JSON: {"spoken":"...","question":"...","title":"...","model":"...","
       if (!j?.spoken) continue;
       const names = await latinNames(g.students || []);
       const body = String(j.spoken).trim().replace(/^(good (morning|evening|afternoon)[^.!?]*[.!?]\s*)+/i, "");
-      const spoken = `${slot.hello} ${nameList(names)}! ${body}`;
+      const h = Number(local().toISOString().slice(11, 13));
+      const hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      const spoken = `${hello} ${nameList(names)}! ${body}`;
       const words = spoken.split(/\s+/).length;
       const bankLevel = prof.key === "IELTS" ? "P1" : prof.key === "Business" ? "BIZ" : prof.key;
       const sent = await hub("send", {}, { room: g.id, kind: "voice", text: spoken, meta: { rate: prof.rate, daily: true, slot: slot.id, level: prof.key, bank_level: bankLevel, question: j.question || "", model: j.model || "", title: j.title || "", class: held || undefined, ar: j.arabic || "" }, dur: Math.round((words / 2.4) / prof.rate) });
