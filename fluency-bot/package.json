@@ -1,0 +1,8 @@
+{
+  "name": "fluency-bot",
+  "private": true,
+  "type": "module",
+  "description": "Fluency Bot — AI tutor for Mr. Fluency Academy's Fluency Hub, run on GitHub Actions",
+  "scripts": { "start": "node bot.mjs" },
+  "dependencies": { "@google/genai": "^2.4.0" }
+}

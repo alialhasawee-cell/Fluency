@@ -1,0 +1,42 @@
+name: Fluency Bot
+# Runs the Fluency Hub AI tutor. Each run lasts ~50 minutes; a new one is queued every 30 minutes,
+# so the bot is online around the clock. No secrets: the hub checks GitHub's signed OIDC token.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: fluency-bot
+  cancel-in-progress: false
+permissions:
+  contents: write   # only for the weekly keep-alive commit (GitHub pauses schedules in quiet repos after 60 days)
+  id-token: write   # GitHub's signed token that proves this run to the hub
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: fluency-bot
+        run: npm install --no-audit --no-fund --loglevel=error
+      - name: ffmpeg (for class videos)
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Run Fluency Bot
+        working-directory: fluency-bot
+        env:
+          RUN_MINUTES: "50"
+        run: node bot.mjs
+      - name: Weekly keep-alive
+        if: always() && github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" = "00" ]; then
+            date -u +%F > .github/keepalive
+            git config user.name "fluency-bot"
+            git config user.email "fluency-bot@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "keep-alive $(date -u +%F)" && git push || true
+          fi
