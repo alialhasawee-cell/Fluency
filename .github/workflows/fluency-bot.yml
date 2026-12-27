@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+  push:                       # a change to the bot starts it right away
+    branches: [main]
+    paths: ["fluency-bot/**", ".github/workflows/fluency-bot.yml"]
 concurrency:
   group: fluency-bot
   cancel-in-progress: false
@@ -31,7 +34,7 @@ jobs:
           RUN_MINUTES: "50"
         run: node bot.mjs
       - name: Weekly keep-alive
-        if: always() && github.event_name == 'schedule'
+        if: always() && github.event_name != 'workflow_dispatch'
         run: |
           if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" = "00" ]; then
             date -u +%F > .github/keepalive
